@@ -2,18 +2,18 @@
 
 A 6-test verification suite for scoring formulas and evaluation metrics. Given a formula that maps empirical signals to a score, `sota-verify` checks whether that formula is fit for purpose — robust, well-behaved, and better than trivial baselines.
 
-Based on the k-server-bench evaluation methodology.
+Based on the k-server-bench evaluation methodology. This fork corrects bugs in the original baseline, robustness, gradient, and axiom tests; the original suite remains available as `run_all_original()`.
 
 ## The 6 Tests
 
 | # | Test | What it checks | Pass criterion |
 |---|------|---------------|----------------|
-| 1 | **Combined Score** | Product of scores across all instances correlates with ground-truth ranking | Spearman ρ > 0.5 |
-| 2 | **Robustness** | Gaussian noise at 4 levels doesn't flip the formula's ranking | Sign-flip rate < 5% at all noise levels |
-| 3 | **Gradient / Monotonicity** | Partial derivatives have the correct sign; hard gates fire correctly | 100% of checks pass |
-| 4 | **Baseline Comparison** | Formula beats random and reversed baselines on every instance | Beats both on all metrics |
-| 5 | **Axiom Checks** | Maximum at expected point, hard gates at boundary, monotonicity | All axioms satisfied |
-| 6 | **Cross-Instance Transfer** | Formula trained on easy instances predicts hard-instance quality | Beats raw quality in >30% of pairs |
+| 1 | **Combined Score** | Product ranking across metrics and mean per-metric correlation both align with ground truth | Combined Spearman ρ > 0.5 and mean per-metric ρ > 0.5 |
+| 2 | **Robustness** | Gaussian noise at 4 levels keeps the formula meaningfully correlated with quality | Mean perturbed ρ > 0.3 and min perturbed ρ > 0.2 at every level; formula must start positively correlated |
+| 3 | **Gradient / Monotonicity** | Active partial derivatives have the expected sign; hard gates fire or the formula is monotone | E is positively active; every other active variable has the expected sign; gate check uses tolerance |
+| 4 | **Baseline Comparison** | Formula outperforms random and inverted-prediction baselines | ρ(B, E) > 0.3, ρ(B, E) > ρ(random, E) + 0.05, and ρ(B, E) > ρ(-B, E) + 0.05 on every metric |
+| 5 | **Axiom Checks** | Structural properties hold: near-zero below gate, monotonic in E, maximum at ideal point | All checks pass within tolerance; hard gate waived for fully monotone formulas |
+| 6 | **Cross-Instance Transfer** | Formula's transfer correlation exceeds raw quality's transfer correlation | Wins > 50% of pairs and mean ρ_formula > mean ρ_E |
 
 ## Verdict Scale
 
@@ -27,10 +27,10 @@ Based on the k-server-bench evaluation methodology.
 
 ## Quick Start
 
-Install:
+Install from source:
 
 ```bash
-pip install sota-verify
+pip install -e .
 ```
 
 Define your formula and data in a Python file:
@@ -39,12 +39,16 @@ Define your formula and data in a Python file:
 # my_formula.py
 import numpy as np
 
+EMPIRICAL_QUALITY_THRESHOLD = 0.5
+
+
 def formula(E, S, U, C, R, M):
     """Your scoring function. E=quality, S=surprise, U=coverage, C=challenge, R=risk, M=complexity."""
-    if E < 0.5:
+    if E < EMPIRICAL_QUALITY_THRESHOLD:
         return 0.0
     sigma = C / (1 + C)
     return (E * S * U * sigma) / (R * (1 + M))
+
 
 def load_data():
     """Return {per_metric: {...}, cross_instance: [...]}."""
@@ -65,6 +69,14 @@ from sota_verify import run_all
 import my_formula
 
 results = run_all(my_formula.load_data(), my_formula.formula)
+```
+
+Run the original (uncorrected) suite for comparison:
+
+```python
+from sota_verify import run_all_original
+
+results = run_all_original(my_formula.load_data(), my_formula.formula)
 ```
 
 ## Data Format
@@ -96,15 +108,29 @@ Your `load_data()` function must return:
 }
 ```
 
+## What Changed
+
+This fork fixes the following issues in the original suite:
+
+1. **Baseline comparison** no longer compares against `-ground_truth` (which always yields ρ = -1.0 and is impossible to beat). It compares signed correlations against random scores and an inverted-prediction baseline.
+2. **Robustness** now requires the formula to start positively correlated with quality and to stay meaningfully correlated after noise.
+3. **Gradient checks** skip variables the formula does not use, so simple-but-valid formulas like `B = E` are not rejected.
+4. **Axiom checks** use tolerance and waive the hard-gate requirement for fully monotone formulas.
+5. **Cross-instance transfer** now requires a majority of wins and a higher mean transfer correlation.
+
 ## API Reference
 
 ### `run_all(data, formula_fn, hard_gate_threshold=0.5)`
 
-Run all 6 tests. Returns a list of result dicts, each with `"test"`, `"passed"`, and test-specific fields.
+Run the corrected 6-test suite. Returns a list of result dicts, each with `"test"`, `"passed"`, and test-specific fields.
+
+### `run_all_original(data, formula_fn, hard_gate_threshold=0.5)`
+
+Run the original (uncorrected) 6-test suite for comparison.
 
 ### Individual Tests
 
-Each test can be called independently:
+Each corrected test can be called independently:
 
 - `test_combined_score(data, formula_key="B_formula")`
 - `test_robustness(data, formula_fn, formula_key="B_formula", n_perturbations=50)`
