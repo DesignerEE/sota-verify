@@ -57,9 +57,23 @@ Based on the k-server-bench evaluation methodology. This fork corrects bugs in t
 
 
    def load_data():
-       """Return {per_metric: {...}, cross_instance: [...]}."""
-       # ... load your benchmark data ...
-       return data
+       """Minimal runnable example data."""
+       rng = np.random.default_rng(0)
+       names = [f"c{i}" for i in range(10)]
+       rows = []
+       for n in names:
+           E = rng.uniform(0.5, 1.0)
+           S = rng.uniform(0.1, 1.0)
+           U = rng.uniform(0.5, 2.0)
+           C = rng.uniform(0.1, 0.9)
+           R = max(rng.uniform(0.05, 0.4), 1e-6)
+           M = int(rng.integers(0, 4))
+           B = formula(E, S, U, C, R, M)
+           rows.append({"name": n, "E": E, "S": S, "U": U, "C": C, "R": R, "M": M, "B_formula": B})
+       return {
+           "per_metric": {"metric_a": rows, "metric_b": rows},
+           "cross_instance": [{"rho_E": 0.6, "rho_formula": 0.65}],
+       }
    ```
 
 4. Run the suite:
