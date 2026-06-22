@@ -27,57 +27,69 @@ Based on the k-server-bench evaluation methodology. This fork corrects bugs in t
 
 ## Quick Start
 
-Install from source:
+1. Install from source:
 
-```bash
-pip install -e .
-```
+   ```bash
+   pip install -e .
+   ```
 
-Define your formula and data in a Python file:
+2. Run the bundled example to see the suite in action:
 
-```python
-# my_formula.py
-import numpy as np
+   ```bash
+   sota-verify examples/demo_formula.py
+   ```
 
-EMPIRICAL_QUALITY_THRESHOLD = 0.5
+3. Define your own formula in a Python file:
 
+   ```python
+   # my_formula.py
+   import numpy as np
 
-def formula(E, S, U, C, R, M):
-    """Your scoring function. E=quality, S=surprise, U=coverage, C=challenge, R=risk, M=complexity."""
-    if E < EMPIRICAL_QUALITY_THRESHOLD:
-        return 0.0
-    sigma = C / (1 + C)
-    return (E * S * U * sigma) / (R * (1 + M))
+   EMPIRICAL_QUALITY_THRESHOLD = 0.5
 
 
-def load_data():
-    """Return {per_metric: {...}, cross_instance: [...]}."""
-    # ... load your benchmark data ...
-    return data
-```
+   def formula(E, S, U, C, R, M):
+       """Your scoring function. E=quality, S=surprise, U=coverage, C=challenge, R=risk, M=complexity."""
+       if E < EMPIRICAL_QUALITY_THRESHOLD:
+           return 0.0
+       sigma = C / (1 + C)
+       return (E * S * U * sigma) / (R * (1 + M))
 
-Run the suite:
 
-```bash
-sota-verify my_formula.py
-```
+   def load_data():
+       """Return {per_metric: {...}, cross_instance: [...]}."""
+       # ... load your benchmark data ...
+       return data
+   ```
 
-Or use it programmatically:
+4. Run the suite:
 
-```python
-from sota_verify import run_all
-import my_formula
+   ```bash
+   sota-verify my_formula.py
+   ```
 
-results = run_all(my_formula.load_data(), my_formula.formula)
-```
+   `run_all()` returns one result dict per test:
 
-Run the original (uncorrected) suite for comparison:
+   ```python
+   [
+       {"test": "combined_score", "passed": True, "rho": 0.92},
+       {"test": "robustness", "passed": True},
+       {"test": "gradients", "passed": True},
+       {"test": "baseline_comparison", "passed": True},
+       {"test": "axioms", "passed": True},
+       {"test": "cross_instance", "passed": True},
+   ]
+   ```
 
-```python
-from sota_verify import run_all_original
+5. Or use it programmatically, including the original (uncorrected) suite:
 
-results = run_all_original(my_formula.load_data(), my_formula.formula)
-```
+   ```python
+   from sota_verify import run_all, run_all_original
+   import my_formula
+
+   results = run_all(my_formula.load_data(), my_formula.formula)
+   original = run_all_original(my_formula.load_data(), my_formula.formula)
+   ```
 
 ## Data Format
 

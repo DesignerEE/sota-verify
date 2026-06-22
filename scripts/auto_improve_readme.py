@@ -264,7 +264,12 @@ def judge(
     candidate_path: str | Path,
     rubric_path: str | Path,
 ) -> dict[str, Any]:
-    """Position-bias-eliminated pairwise comparison using DiffusionGemma."""
+    """Position-bias-eliminated pairwise comparison using DiffusionGemma.
+
+    Enforces the auto-improve 2-0 sweep rule: the candidate is kept only if it
+    wins BOTH orderings. Any other outcome (including 1-0 with a tie) keeps the
+    champion.
+    """
     champion_text = Path(champion_path).read_text(encoding="utf-8")
     candidate_text = Path(candidate_path).read_text(encoding="utf-8")
     criteria = Path(rubric_path).read_text(encoding="utf-8")
@@ -274,7 +279,17 @@ def judge(
     def llm_call(prompt: str) -> str:
         return call_diffusiongemma(prompt, max_tokens=MAX_TOKENS, temperature=TEMPERATURE)
 
-    return pairwise_judge(champion_text, candidate_text, criteria, llm_call=llm_call)
+    result = pairwise_judge(champion_text, candidate_text, criteria, llm_call=llm_call)
+
+    # Enforce 2-0 sweep rule from the auto-improve skill.
+    votes_match = re.search(r"cand=(\d+) champ=(\d+)", result.get("votes", ""))
+    cand_votes = int(votes_match.group(1)) if votes_match else 0
+    champ_votes = int(votes_match.group(2)) if votes_match else 0
+    if cand_votes != 2:
+        result["verdict"] = "keep_champion"
+        result["why"] = f"not a 2-0 sweep ({result.get('votes')}); {result.get('why', '')}".strip()
+
+    return result
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,70 @@
+[
+  {
+    "iteration": 0,
+    "status": "baseline",
+    "scores": {
+      "Clarity": 9,
+      "Completeness": 9,
+      "Actionability": 8,
+      "Conciseness": 10,
+      "Correctness": 10,
+      "Structure": 10
+    },
+    "weighted": 62.7,
+    "max": 68.0,
+    "priority": "Actionability",
+    "verdict": null,
+    "why": null
+  },
+  {
+    "iteration": 1,
+    "status": "rejected",
+    "scores": {
+      "Clarity": 9,
+      "Completeness": 9,
+      "Actionability": 8,
+      "Conciseness": 10,
+      "Correctness": 10,
+      "Structure": 10
+    },
+    "weighted": 62.7,
+    "max": 68.0,
+    "priority": "Actionability",
+    "verdict": "keep_champion",
+    "why": "not a 2-0 sweep (cand=1 champ=0); Includes a demo example command, improving actionability."
+  },
+  {
+    "iteration": 2,
+    "status": "rejected",
+    "scores": {
+      "Clarity": 9,
+      "Completeness": 10,
+      "Actionability": 9,
+      "Conciseness": 10,
+      "Correctness": 10,
+      "Structure": 10
+    },
+    "weighted": 65.4,
+    "max": 68.0,
+    "priority": "Actionability",
+    "verdict": "keep_champion",
+    "why": "not a 2-0 sweep (cand=1 champ=0); Includes a demo example command, improving actionability."
+  },
+  {
+    "iteration": 3,
+    "status": "accepted",
+    "scores": {
+      "Clarity": 9,
+      "Completeness": 9,
+      "Actionability": 8,
+      "Conciseness": 10,
+      "Correctness": 10,
+      "Structure": 10
+    },
+    "weighted": 62.7,
+    "max": 68.0,
+    "priority": "Actionability",
+    "verdict": "keep_challenger",
+    "why": "B provides better actionability by showing expected output examples. [0-2]"
+  }
+]
